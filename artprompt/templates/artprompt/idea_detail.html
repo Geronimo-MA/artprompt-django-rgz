@@ -1,0 +1,108 @@
+{% extends "artprompt/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<article class="prompt-detail">
+    <h2>{{ post.title }}</h2>
+
+    {% if post.author %}
+        <p><strong>Автор:</strong> {{ post.author.username }}</p>
+    {% else %}
+        <p><strong>Автор:</strong> не указан</p>
+    {% endif %}
+
+    <p><strong>Категория:</strong> {{ post.cat.name }}</p>
+    <p><strong>Стиль:</strong> {{ post.style }}</p>
+
+    <p><strong>Теги:</strong>
+        {% if post.tags.exists %}
+            {% for tag in post.tags.all %}
+                <a href="{{ tag.get_absolute_url }}">{{ tag.tag }}</a>{% if not forloop.last %}, {% endif %}
+            {% endfor %}
+        {% else %}
+            нет тегов
+        {% endif %}
+    </p>
+
+    <p>{{ post.content }}</p>
+
+    {% if post.photo %}
+        <img src="{{ post.photo.url }}" alt="{{ post.title }}" style="max-width: 400px;">
+    {% endif %}
+<div class="prompt-actions">
+    {% if user.is_authenticated %}
+        <form method="post" action="{% url 'like_prompt' post.slug %}" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit">
+                👍 Лайк ({{ post.liked_by.count }})
+            </button>
+        </form>
+
+        <form method="post" action="{% url 'dislike_prompt' post.slug %}" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit">
+                👎 Дизлайк ({{ post.disliked_by.count }})
+            </button>
+        </form>
+
+        <form method="post" action="{% url 'repost_prompt' post.slug %}" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit">
+    {% if user in post.reposted_by.all %}
+        ✅ Репостнуто ({{ post.reposts_count }})
+    {% else %}
+        🔁 Репост ({{ post.reposts_count }})
+    {% endif %}
+</button>
+        </form>
+    {% else %}
+        <p>
+            Чтобы поставить лайк, дизлайк или сделать репост,
+            <a href="{% url 'users:login' %}?next={{ request.path }}">войдите в аккаунт</a>.
+        </p>
+        <p>
+            👍 Лайков: {{ post.liked_by.count }},
+            👎 дизлайков: {{ post.disliked_by.count }},
+            🔁 репостов: {{ post.reposts_count }}
+        </p>
+    {% endif %}
+</div>
+    {% if post.author == user %}
+    <div class="prompt-links">
+        <a href="{% url 'edit_prompt' post.slug %}">Редактировать</a>
+        <a href="{% url 'delete_prompt' post.slug %}">Удалить</a>
+    </div>
+{% endif %}
+
+    <hr>
+
+    <h3>Комментарии</h3>
+
+    {% if user.is_authenticated %}
+        <form method="post" action="{% url 'add_comment' post.slug %}">
+            {% csrf_token %}
+            {{ comment_form.as_p }}
+            <button type="submit">Отправить комментарий</button>
+        </form>
+    {% else %}
+        <p>
+            Чтобы оставить комментарий,
+            <a href="{% url 'users:login' %}?next={{ request.path }}">войдите в аккаунт</a>.
+        </p>
+    {% endif %}
+
+    {% if comments %}
+        {% for comment in comments %}
+            <div class="comment">
+                <p>
+                    <strong>{{ comment.author.username }}</strong>
+                    <small>{{ comment.time_create|date:"d.m.Y H:i" }}</small>
+                </p>
+                <p>{{ comment.text }}</p>
+            </div>
+        {% endfor %}
+    {% else %}
+        <p>Комментариев пока нет.</p>
+    {% endif %}
+</article>
+{% endblock %}

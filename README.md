@@ -1,1 +1,1 @@
-﻿# artprompt-django-lab4
+﻿# artprompt-django-rgz
